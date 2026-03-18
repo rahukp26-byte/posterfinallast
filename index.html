@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="ml">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ഈദ് പോസ്റ്റർ ജനറേറ്റർ</title>
+
+<!-- Cropper CSS -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css"/>
+
+<!-- Malayalam Fonts -->
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Malayalam:wght@400;700&display=swap" rel="stylesheet">
+
+<style>
+body {
+  font-family: 'Noto Sans Malayalam', sans-serif;
+  background: #eef2f7;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-direction: column;
+  padding: 20px;
+}
+
+.container {
+  background: #fff;
+  padding: 20px;
+  border-radius: 20px;
+  max-width: 200px;
+  width: 90%;
+  text-align: center;
+  box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+}
+
+input, button {
+  width: 100%;
+  padding: 12px;
+  margin-top: 10px;
+  border-radius: 30px;
+  border: 1px solid #ddd;
+  font-size: 16px;
+}
+
+button {
+  background: #f9d371;
+  color: black;
+  border: none;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #ffd84d;
+}
+
+#preview {
+  max-width: 100%;
+  margin-top: 10px;
+  border-radius: 10px;
+}
+
+canvas {
+  margin-top: 20px;
+  max-width: 100%;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h2>ഈദ് പോസ്റ്റർ</h2>
+
+<input type="text" id="name" placeholder="പേര് നൽകുക">
+
+<input type="file" id="photo" accept="image/*">
+
+<img id="preview" style="display:none;">
+
+<button onclick="cropImage()">ഫോട്ടോ ക്രോപ്പ് ചെയ്യുക</button>
+<button onclick="generatePoster()">പോസ്റ്റർ ഉണ്ടാക്കുക</button>
+
+<a id="downloadLink" style="display:none">
+  <button>ഡൗൺലോഡ്</button>
+</a>
+
+</div>
+
+<canvas id="canvas" width="1080" height="1920"></canvas>
+
+<!-- Cropper JS -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
+
+<script>
+let cropper;
+let croppedImage = null;
+
+const photo = document.getElementById('photo');
+const preview = document.getElementById('preview');
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+
+// 📸 Upload
+photo.onchange = e => {
+  const file = e.target.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = () => {
+    preview.src = reader.result;
+    preview.style.display = 'block';
+
+    if (cropper) cropper.destroy();
+
+    cropper = new Cropper(preview, {
+      aspectRatio: 1,
+      viewMode: 1
+    });
+  };
+  reader.readAsDataURL(file);
+};
+
+// ✂️ Crop
+function cropImage() {
+  if (!cropper) {
+    alert("ആദ്യം ഫോട്ടോ തിരഞ്ഞെടുക്കുക");
+    return;
+  }
+
+  const canvasCrop = cropper.getCroppedCanvas({
+    width: 400,
+    height: 400
+  });
+
+  croppedImage = canvasCrop.toDataURL();
+  preview.src = croppedImage;
+}
+
+// 🎨 Generate Poster
+function generatePoster() {
+  const name = document.getElementById('name').value;
+
+  if (!name || !croppedImage) {
+    alert("പേരും ഫോട്ടോയും ആവശ്യമാണ്");
+    return;
+  }
+
+  const bg = new Image();
+  bg.crossOrigin = "anonymous";
+
+  bg.onload = () => {
+
+    // Background
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(bg, 0, 0, 1080, 1920);
+
+    const img = new Image();
+    img.onload = () => {
+
+      // Circle Photo
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(540, 700, 200, 0, Math.PI * 2);
+      ctx.closePath();
+      ctx.clip();
+
+      ctx.drawImage(img, 340, 500, 400, 400);
+      ctx.restore();
+
+      // Name
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 60px 'Noto Sans Malayalam'";
+      ctx.fillText(name, 540, 1400);
+
+      // Download
+      const link = document.getElementById("downloadLink");
+      link.href = canvas.toDataURL("image/png");
+      link.download = "eid-poster.png";
+      link.style.display = "block";
+    };
+
+    img.src = croppedImage;
+  };
+
+  // ⚠️ IMPORTANT
+  bg.src = "poster.png"; // same folder ൽ upload ചെയ്യണം
+}
+</script>
+
+</body>
+</html>
